@@ -1,4 +1,5 @@
 *.osrm*
+countries.*.old*
 *.pbf
 world/
 filtered/
