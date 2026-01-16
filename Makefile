@@ -1,14 +1,14 @@
 .PRECIOUS: %.pbf
 
 # List all the source countries we need
-WANTED_COUNTRIES := $(shell grep -v "\#" countries.wanted)
+WANTED_COUNTRIES := $(shell grep -v "^#" countries.wanted)
 
 # Transform "belgium" to "world/belgium-latest.osm.pbf"
 COUNTRIES_PBF := $(addsuffix -latest.osm.pbf,$(addprefix world/,$(WANTED_COUNTRIES)))
 
 # Download the raw source file of a country
 world/%.osm.pbf:
-	wget -N -nv -P world/ https://download.geofabrik.de/europe/$*.osm.pbf
+	wget -N -nv -P world/ https://download.geofabrik.de/$*.osm.pbf
 
 # Filter a raw country (in world/*) to rail-only data (in filtered/*)
 filtered/%.osm.pbf: world/%.osm.pbf filter.params
@@ -18,14 +18,26 @@ filtered/%.osm.pbf: world/%.osm.pbf filter.params
 output/filtered.osm.pbf: $(subst world,filtered,$(COUNTRIES_PBF))
 	osmium merge $^ -o $@ --overwrite
 
-# Compute the real OSRM data on the combined file
-output/filtered.osrm: output/filtered.osm.pbf freight.lua
-	docker run -t -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-extract -p /opt/host/freight.lua /opt/host/$<
+# Compute the real OSRM data with freight profile
+output/freight.osrm: output/filtered.osm.pbf freight.lua
+	docker run --rm --platform linux/amd64 -m 12g -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-extract -p /opt/host/freight.lua /opt/host/$<
 
-	docker run -t -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-partition /opt/host/$<
-	docker run -t -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-customize /opt/host/$<
+	docker run --rm --platform linux/amd64 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-partition /opt/host/$<
+	docker run --rm --platform linux/amd64 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-customize /opt/host/$<
 
-all: output/filtered.osrm
+# Compute the real OSRM data with basic profile
+output/basic.osrm: output/filtered.osm.pbf basic.lua
+	docker run --rm --platform linux/amd64 -m 12g -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-extract -p /opt/host/basic.lua /opt/host/$<
 
-serve: output/filtered.osrm freight.lua
-	docker run -t -i -p 5000:5000 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-routed --algorithm mld /opt/host/$<
+	docker run --rm --platform linux/amd64 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-partition /opt/host/$<
+	docker run --rm --platform linux/amd64 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-customize /opt/host/$<
+
+all: output/freight.osrm output/basic.osrm
+
+serve-freight: output/freight.osrm freight.lua
+	docker run -t -i --platform linux/amd64 -p 5000:5000 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-routed --algorithm mld /opt/host/$<
+
+serve-basic: output/basic.osrm basic.lua
+	docker run -t -i --platform linux/amd64 -p 5000:5000 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-routed --algorithm mld /opt/host/$<
+
+serve: serve-basic
