@@ -53,9 +53,15 @@ function process_way(profile, way, result, relations)
     -- Remove everything that is not railway
     if not data.railway then
         return
-    -- Remove everything that is not a rail, a turntable, a traverser
     elseif (
         data.railway ~= 'rail' and
+        data.railway ~= 'light_rail' and
+        data.railway ~= 'subway' and
+        data.railway ~= 'monorail' and
+        data.railway ~= 'tram' and
+        data.railway ~= 'funicular' and
+        data.railway ~= 'preserved' and
+        data.railway ~= "narrow_gauge" and
         data.railway ~= 'turntable' and
         data.railway ~= 'traverser' and
         data.railway  ~= 'ferry'
