@@ -18,7 +18,6 @@ filtered/%.osm.pbf: world/%.osm.pbf filter.params
 output/filtered.osm.pbf: $(subst world,filtered,$(COUNTRIES_PBF))
 	osmium merge $^ -o $@ --overwrite
 
-# Compute the real OSRM data with freight profile
 output/freight/filtered.osrm: output/filtered.osm.pbf freight.lua
 	mkdir -p output/freight
 	mv output/filtered.osm.pbf output/freight/filtered.osm.pbf
@@ -27,7 +26,6 @@ output/freight/filtered.osrm: output/filtered.osm.pbf freight.lua
 	docker run --rm --platform linux/amd64 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-partition /opt/host/output/freight/filtered.osm.pbf
 	docker run --rm --platform linux/amd64 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-customize /opt/host/output/freight/filtered.osm.pbf
 
-# Compute the real OSRM data with basic profile
 output/basic/filtered.osrm: output/filtered.osm.pbf basic.lua
 	mkdir -p output/basic
 	mv output/filtered.osm.pbf output/basic/filtered.osm.pbf
@@ -36,12 +34,23 @@ output/basic/filtered.osrm: output/filtered.osm.pbf basic.lua
 	docker run --rm --platform linux/amd64 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-partition /opt/host/output/basic/filtered.osm.pbf
 	docker run --rm --platform linux/amd64 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-customize /opt/host/output/basic/filtered.osm.pbf
 
-all: output/freight/filtered.osrm output/basic/filtered.osrm
+output/trainguessr/filtered.osrm: output/filtered.osm.pbf trainguessr.lua
+	mkdir -p output/trainguessr
+	mv output/filtered.osm.pbf output/trainguessr/filtered.osm.pbf
+	docker run --rm --platform linux/amd64 -m 12g -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-extract -p /opt/host/trainguessr.lua /opt/host/output/trainguessr/filtered.osm.pbf
+
+	docker run --rm --platform linux/amd64 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-partition /opt/host/output/trainguessr/filtered.osm.pbf
+	docker run --rm --platform linux/amd64 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-customize /opt/host/output/trainguessr/filtered.osm.pbf
+
+all: output/freight/filtered.osrm output/basic/filtered.osrm output/trainguessr/filtered.osrm
 
 serve-freight: output/freight/filtered.osrm freight.lua
 	docker run -t -i --platform linux/amd64 -p 5000:5000 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-routed --algorithm mld /opt/host/$<
 
 serve-basic: output/basic/filtered.osrm basic.lua
+	docker run -t -i --platform linux/amd64 -p 5000:5000 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-routed --algorithm mld /opt/host/$<
+
+serve-trainguessr: output/trainguessr/filtered.osrm trainguessr.lua
 	docker run -t -i --platform linux/amd64 -p 5000:5000 -v $(shell pwd):/opt/host osrm/osrm-backend:v5.22.0 osrm-routed --algorithm mld /opt/host/$<
 
 serve: serve-basic
