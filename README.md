@@ -4,7 +4,7 @@ This repo contains a profile for routing (mostly freight) trains with [OSRM](htt
 
 *Note:* travel time estimations are way too optimistic due to the red lights, stations and traffic not taken into account
 
-Right now, it contains, 2 profiles :
+The repository contains three profiles:
 
 ## `basic.lua`
 A basic/naive profile that works quite well.
@@ -16,6 +16,10 @@ A profile optimized for freight trains:
 * Highspeed lines are de-prioritized
 * Has flags to completely exclude highspeed lines and/or non electrified segments
 * Rejects all gauges that are not 1435mm
+
+## `trainguessr.lua`
+The TrainGuessr profile keeps a broader range of railway types and gauges for
+the game. Its routing policy is defined in the existing Lua file.
 
 Possible improvements that we might one day include :
 
@@ -34,7 +38,14 @@ Inspiration for the code taken from [an old russian blog](https://web.archive.or
 First, you will need to install the Docker daemon and osmium (`osmium-tool` on Ubuntu) on your machine.
 Then, run `make all` to download the OSM data, filter and combine it and finally compute the routing graph.
 
-Last, run `make serve` to serve the OSRM server locally on port `5000`
+Last, run `make serve` to serve the basic profile locally on port `5000`.
+Use `make serve-trainguessr` or `make serve-freight` to select another profile.
+
+The merged `output/filtered.osm.pbf` is retained. Each profile builds from its
+own copy, and partition/customize use that profile's extracted `.osrm` graph.
+For a single profile, run `make output/trainguessr/filtered.osrm` (or substitute
+`basic`/`freight`). `make -n all` previews the commands without rebuilding.
+Graph builds are memory intensive; these input fixes do not change that.
 
 # License
 

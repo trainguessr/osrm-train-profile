@@ -4,3 +4,14 @@ pushing it to out private image repository in AWS ECR.
 
 You are free to use those under the same 2-Clause BSD License as the rest of the
 code but it might not be very useful to you as is.
+
+The image copies only the selected profile's output into `/opt/graph/` and
+serves `/opt/graph/filtered.osrm`. `OSRM_PROFILE` defaults to `freight` for this
+Railnova image. To package the TrainGuessr graph after building it, use:
+
+```sh
+docker build --build-arg OSRM_PROFILE=trainguessr -f railnova/Dockerfile .
+```
+
+The application Compose configuration independently selects the TrainGuessr
+output and is unchanged.
