@@ -1,17 +1,11 @@
-This directory contains a `Dockerfile` and an AWS Codebuild `buildspec.yml` used
-internally by Railnova to build a Docker image containing the OSRM graph and
-pushing it to out private image repository in AWS ECR.
+Railnova uses these files to build a Docker image with the OSRM graph and push
+it to its private AWS registry. You may use them under the same 2-Clause BSD
+licence, but they may not be very useful to you as they are.
 
-You are free to use those under the same 2-Clause BSD License as the rest of the
-code but it might not be very useful to you as is.
-
-The image copies only the selected profile's output into `/opt/graph/` and
-serves `/opt/graph/filtered.osrm`. `OSRM_PROFILE` defaults to `freight` for this
-Railnova image. To package the TrainGuessr graph after building it, use:
+The image serves only one profile. It uses `freight` by default. To pack the
+TrainGuessr graph instead (build it first):
 
 ```sh
 docker build --build-arg OSRM_PROFILE=trainguessr -f railnova/Dockerfile .
 ```
 
-The application Compose configuration independently selects the TrainGuessr
-output and is unchanged.

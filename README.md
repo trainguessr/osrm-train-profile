@@ -1,58 +1,60 @@
 # OSRM Lua profile for trains
 
-This repo contains a profile for routing (mostly freight) trains with [OSRM](http://project-osrm.org/). This enables you to find the shortest path by train between 2 points and also do map matching with OSRM.
+Find the shortest path between two points by train, with
+[OSRM](http://project-osrm.org/). It also works for map matching.
 
-*Note:* travel time estimations are way too optimistic due to the red lights, stations and traffic not taken into account
+This is a fork of [Railnova's profile](https://github.com/railnova/osrm-train-profile),
+with an extra profile for TrainGuessr.
 
-The repository contains three profiles:
-
-## `basic.lua`
-A basic/naive profile that works quite well.
-
-## `freight.lua`
-A profile optimized for freight trains:
-
-* Default speed is 130 km/h
-* Highspeed lines are de-prioritized
-* Has flags to completely exclude highspeed lines and/or non electrified segments
-* Rejects all gauges that are not 1435mm
-
-## `trainguessr.lua`
-The TrainGuessr profile keeps a broader range of railway types and gauges for
-the game. Its routing policy is defined in the existing Lua file.
-
-Possible improvements that we might one day include :
-
-* Preferred left-hand driving even where OSM does not specify it (if you know how to implement it, please be in touch !)
-* Better turn restrictions/penalties
-* Speed limitation in curves
-* Time penalty for traffic lights or when passing trough stations
+*Note:* travel times are far too optimistic. Red lights, stations and traffic
+are not counted.
 
 ![screenshot of the demo](.screenshot.png)
 
+## Profiles
 
-Inspiration for the code taken from [an old russian blog](https://web.archive.org/web/20170608052036/http://flexnst.ru/2015/11/20/osrm-railway-profile/) and [the car profile](https://github.com/Project-OSRM/osrm-backend/blob/master/profiles/car.lua)
+- **`basic.lua`** — simple, and works quite well.
+- **`freight.lua`** — for freight trains:
+  - default speed 130 km/h;
+  - avoids high-speed lines (or excludes them, with a flag);
+  - can exclude lines without electricity;
+  - only standard gauge (1435 mm).
+- **`trainguessr.lua`** — used by TrainGuessr. It keeps more kinds of railway
+  and more gauges, so more stations can be reached.
 
-# How to run this?
+## Run
 
-First, you will need to install the Docker daemon and osmium (`osmium-tool` on Ubuntu) on your machine.
-Then, run `make all` to download the OSM data, filter and combine it and finally compute the routing graph.
+You need Docker and osmium (`osmium-tool` on Ubuntu).
 
-Last, run `make serve` to serve the basic profile locally on port `5000`.
-Use `make serve-trainguessr` or `make serve-freight` to select another profile.
+```bash
+make all      # download OSM data, filter it, build all three graphs
+make serve    # serve the basic profile on port 5000
+```
 
-The merged `output/filtered.osm.pbf` is retained. Each profile builds from its
-own copy, and partition/customize use that profile's extracted `.osrm` graph.
-For a single profile, run `make output/trainguessr/filtered.osrm` (or substitute
-`basic`/`freight`). `make -n all` previews the commands without rebuilding.
-Graph builds are memory intensive; these input fixes do not change that.
+To serve another profile, use `make serve-trainguessr` or `make serve-freight`.
 
-# License
+To build only one profile:
 
-This code is under the 2-Clause BSD License.
+```bash
+make output/trainguessr/filtered.osrm   # or basic, or freight
+```
 
-Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+`make -n all` shows the commands without running them. Building needs a lot of
+memory.
 
-1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+## Ideas for later
 
-2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+- Drive on the left even where OSM does not say so (if you know how, please get
+  in touch!)
+- Better turn rules
+- Slower speeds in curves
+- Time lost at red lights and stations
+
+## Credits
+
+Ideas taken from [an old Russian blog](https://web.archive.org/web/20170608052036/http://flexnst.ru/2015/11/20/osrm-railway-profile/)
+and from [the OSRM car profile](https://github.com/Project-OSRM/osrm-backend/blob/master/profiles/car.lua).
+
+## License
+
+2-Clause BSD. See [LICENSE.md](LICENSE.md).
