@@ -17,6 +17,7 @@ image=osrm/osrm-backend:v5.22.0  # the version that serves the graph
 source=${OSRM_SOURCE:-https://download.geofabrik.de}
 need_gb=${OSRM_NEED_GB:-60}
 probe_port=${OSRM_PROBE_PORT:-5055}
+memory=${OSRM_MEMORY:-7g}      # over it only this build is stopped, never the host's services
 work="$output/.build"
 probe=osrm-monthly-probe
 # Longitude,latitude pairs: Milano-Bologna, Paris-Lyon, Wien-Salzburg, Madrid-Sevilla, Malmö-Stockholm
@@ -43,7 +44,7 @@ wait_for() {  # server
     done
     return 1
 }
-osrm() { docker run --rm --platform linux/amd64 -m 12g -v "$work:/build" -v "$repo:/opt/host:ro" "$image" "$@"; }
+osrm() { docker run --rm --platform linux/amd64 -m "$memory" -v "$work:/build" -v "$repo:/opt/host:ro" "$image" "$@"; }
 
 exec 9>"$output/.build.lock"
 if command -v flock >/dev/null; then flock -n 9 || fail "Another build is running."; fi
