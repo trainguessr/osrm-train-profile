@@ -42,6 +42,16 @@ make output/trainguessr/filtered.osrm   # or basic, or freight
 `make -n all` shows the commands without running them. Building needs a lot of
 memory.
 
+## Monthly build
+
+`monthly-build.sh` downloads today's OSM data (36 GB for Europe, deleted once
+filtered), builds the TrainGuessr graph and puts it in service. It checks some
+routes first, and puts the old graph back if the service does not start.
+
+```bash
+OSRM_OUTPUT=/var/cache/osrm-train-profile/output OSRM_STACK=/opt/stacks/trainguessr ./monthly-build.sh
+```
+
 ## Ideas for later
 
 - Drive on the left even where OSM does not say so (if you know how, please get
