@@ -16,7 +16,6 @@ url=${OSRM_URL:-http://127.0.0.1:5000}
 image=osrm/osrm-backend:v5.22.0  # the version that serves the graph
 source=${OSRM_SOURCE:-https://download.geofabrik.de}
 need_gb=${OSRM_NEED_GB:-60}
-probe_port=${OSRM_PROBE_PORT:-5055}
 memory=${OSRM_MEMORY:-7g}      # over it only this build is stopped, never the host's services
 work="$output/.build"
 probe=osrm-monthly-probe
@@ -72,11 +71,12 @@ osrm osrm-partition /build/trainguessr/filtered.osrm
 osrm osrm-customize /build/trainguessr/filtered.osrm
 
 # The new graph must give every test route, at most 15% away from the one in service.
-docker run -d --name "$probe" --platform linux/amd64 -p "127.0.0.1:$probe_port:5000" -v "$work:/build:ro" \
+docker run -d --name "$probe" --platform linux/amd64 -p 127.0.0.1::5000 -v "$work:/build:ro" \
     "$image" osrm-routed --algorithm mld /build/trainguessr/filtered.osrm >/dev/null
-wait_for "http://127.0.0.1:$probe_port" || fail "The new graph does not answer; the old one stays."
+new_url="http://$(docker port "$probe" 5000/tcp | head -n 1)"     # docker picks a free port
+wait_for "$new_url" || fail "The new graph does not answer; the old one stays."
 for route in $routes; do
-    new=$(metres "http://127.0.0.1:$probe_port" "$route")
+    new=$(metres "$new_url" "$route")
     old=$(metres "$url" "$route")
     [[ -n $new ]] || fail "The new graph has no route for $route; the old one stays."
     if [[ -n $old ]] && (( (new > old ? new - old : old - new) * 100 > old * 15 )); then
